@@ -27,8 +27,14 @@ from typing import Any, Dict, List, Optional
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-MODELS_DIR = BASE_DIR / os.getenv("MODELS_DIR", "models")
-METRICS_SUMMARY_PATH = MODELS_DIR / "metrics_summary.json"
+
+
+def get_models_dir() -> Path:
+    return BASE_DIR / os.getenv("MODELS_DIR", "models")
+
+
+def get_metrics_summary_path() -> Path:
+    return get_models_dir() / "metrics_summary.json"
 
 
 @dataclass(frozen=True)
@@ -63,8 +69,9 @@ _prediction_stats: Dict[str, Any] = {
     "last_request_at": None,
 }
 
-# Cache for loaded Joblib model objects once trained artifacts exist.
+# Cache for loaded Joblib model objects and their file modification times (mtime).
 _loaded_models: Dict[str, Any] = {}
+_loaded_model_mtimes: Dict[str, float] = {}
 
 
 class ModelNotTrainedError(RuntimeError):
@@ -72,7 +79,7 @@ class ModelNotTrainedError(RuntimeError):
 
 
 def _artifact_path(spec: ModelSpec) -> Path:
-    return MODELS_DIR / spec.artifact_filename
+    return get_models_dir() / spec.artifact_filename
 
 
 def _is_artifact_present(spec: ModelSpec) -> bool:
@@ -84,6 +91,8 @@ def load_trained_models() -> Dict[str, Any]:
     """
     Attempt to load serialized Scikit-learn / Joblib models from `backend/models/`.
 
+    Uses file modification time (mtime) to automatically reload an artifact if it has
+    been retrained and overwritten on disk while the Flask server is running.
     Returns a mapping of `model_id -> loaded_estimator` for any existing valid artifacts.
     If `joblib` is not yet installed or no `.joblib` files exist, returns `{}`.
     """
@@ -94,8 +103,14 @@ def load_trained_models() -> Dict[str, Any]:
 
     for spec in MODEL_SPECS:
         path = _artifact_path(spec)
-        if spec.id not in _loaded_models and path.is_file() and path.stat().st_size > 0:
-            _loaded_models[spec.id] = joblib.load(path)
+        if path.is_file() and path.stat().st_size > 0:
+            mtime = path.stat().st_mtime
+            if spec.id not in _loaded_models or _loaded_model_mtimes.get(spec.id) != mtime:
+                _loaded_models[spec.id] = joblib.load(path)
+                _loaded_model_mtimes[spec.id] = mtime
+        else:
+            _loaded_models.pop(spec.id, None)
+            _loaded_model_mtimes.pop(spec.id, None)
 
     return _loaded_models
 
@@ -142,10 +157,11 @@ def _load_saved_metrics_summary() -> Dict[str, Any]:
     Load real evaluation metrics saved during Scikit-learn training/evaluation.
     Expected file: `backend/models/metrics_summary.json`
     """
-    if not METRICS_SUMMARY_PATH.is_file():
+    metrics_path = get_metrics_summary_path()
+    if not metrics_path.is_file():
         return {}
     try:
-        with METRICS_SUMMARY_PATH.open("r", encoding="utf-8") as fh:
+        with metrics_path.open("r", encoding="utf-8") as fh:
             data = json.load(fh)
         return data if isinstance(data, dict) else {}
     except (OSError, json.JSONDecodeError):
@@ -206,11 +222,8 @@ def get_model_metrics_payload() -> Dict[str, Any]:
 def preprocess_student_features(validated_input: Dict[str, Any]) -> Any:
     """
     Convert validated JSON input dictionary into a single-row Pandas DataFrame
-    matching the UCI Student Performance feature columns used during Scikit-learn training.
-
-    ANTIGRAVITY TODO:
-    Ensure column order and categorical encoding match the Pipeline / ColumnTransformer
-    fitted during model training.
+    matching the 21 UCI Student Performance feature columns expected by the trained
+    Scikit-learn Pipelines saved by `backend/train_models.py`.
     """
     import pandas as pd  # type: ignore
 

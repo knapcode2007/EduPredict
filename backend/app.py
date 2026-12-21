@@ -6,9 +6,17 @@ dataset metadata, and student performance prediction.
 """
 
 import os
+import sys
+from pathlib import Path
 from dotenv import load_dotenv
 from flask import Flask, jsonify
 from flask_cors import CORS
+
+BASE_DIR = Path(__file__).resolve().parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+load_dotenv(BASE_DIR / ".env")
 
 from routes.health import health_bp
 from routes.models import models_bp
@@ -17,7 +25,7 @@ from routes.predict import predict_bp
 
 
 def create_app() -> Flask:
-    load_dotenv()
+    load_dotenv(BASE_DIR / ".env")
 
     app = Flask(__name__)
 

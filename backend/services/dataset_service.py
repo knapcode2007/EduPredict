@@ -16,7 +16,10 @@ from typing import Any, Dict, List
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / os.getenv("DATA_DIR", "data")
+
+
+def get_data_dir() -> Path:
+    return BASE_DIR / os.getenv("DATA_DIR", "data")
 
 
 UCI_FEATURES: List[Dict[str, Any]] = [
@@ -97,8 +100,9 @@ def _inspect_csv(path: Path) -> Dict[str, Any]:
 
 
 def get_dataset_stats_payload() -> Dict[str, Any]:
-    mat_info = _inspect_csv(DATA_DIR / "student-mat.csv")
-    por_info = _inspect_csv(DATA_DIR / "student-por.csv")
+    data_dir = get_data_dir()
+    mat_info = _inspect_csv(data_dir / "student-mat.csv")
+    por_info = _inspect_csv(data_dir / "student-por.csv")
 
     ingested = mat_info["present"] or por_info["present"]
     ingested_records = mat_info["rows"] + por_info["rows"]

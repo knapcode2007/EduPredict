@@ -7,7 +7,13 @@ import type {
   StudentPredictionInput,
 } from '../types/api';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+const API_BASE = RAW_API_BASE.replace(/\/api$/i, '');
+
+function buildApiUrl(path: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return `${API_BASE}${normalizedPath}`;
+}
 
 export class ApiClientError extends Error {
   statusCode: number;
@@ -22,7 +28,7 @@ export class ApiClientError extends Error {
 }
 
 async function requestJson<T>(path: string, options?: RequestInit): Promise<T> {
-  const url = `${API_BASE}${path}`;
+  const url = buildApiUrl(path);
   let response: Response;
 
   try {
@@ -86,7 +92,7 @@ export const apiService = {
   async submitPrediction(
     payload: StudentPredictionInput
   ): Promise<{ httpStatus: number; body: PredictApiResponse }> {
-    const url = `${API_BASE}/api/predict`;
+    const url = buildApiUrl('/api/predict');
     let response: Response;
 
     try {
@@ -103,16 +109,25 @@ export const apiService = {
       );
     }
 
-    const body = (await response.json()) as PredictApiResponse;
+    let body: PredictApiResponse;
+    try {
+      body = (await response.json()) as PredictApiResponse;
+    } catch {
+      throw new ApiClientError(
+        `Received invalid JSON response from /api/predict (HTTP ${response.status}).`,
+        response.status
+      );
+    }
 
     if (response.status === 200 || response.status === 400 || response.status === 503) {
       return { httpStatus: response.status, body };
     }
 
-    throw new ApiClientError(
-      'message' in body ? body.message : `Unexpected server status ${response.status}`,
-      response.status,
-      body
-    );
+    const message =
+      typeof body === 'object' && body !== null && 'message' in body
+        ? String((body as { message: unknown }).message)
+        : `Unexpected server status ${response.status}`;
+
+    throw new ApiClientError(message, response.status, body);
   },
 };

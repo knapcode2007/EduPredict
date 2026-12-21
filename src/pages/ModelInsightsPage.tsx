@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -10,7 +10,7 @@ import {
   YAxis,
 } from 'recharts';
 import { StatusIndicator } from '../components/StatusIndicator';
-import type { ModelMetricsResponse } from '../types/api';
+import type { ModelId, ModelMetricsResponse } from '../types/api';
 
 interface ModelInsightsPageProps {
   modelMetrics: ModelMetricsResponse | null;
@@ -23,6 +23,8 @@ export const ModelInsightsPage: React.FC<ModelInsightsPageProps> = ({
 }) => {
   const models = modelMetrics?.models ?? [];
   const mlReady = Boolean(modelMetrics?.ml_ready);
+  const [selectedImportanceModelId, setSelectedImportanceModelId] =
+    useState<ModelId>('random_forest');
 
   const comparisonData = models.map((m) => ({
     name: m.name,
@@ -31,8 +33,18 @@ export const ModelInsightsPage: React.FC<ModelInsightsPageProps> = ({
     R2: m.metrics.r2 ?? 0,
   }));
 
+  const modelsWithImportance = models.filter(
+    (m) => m.feature_importance && m.feature_importance.length > 0
+  );
+
   const activeImportanceModel =
-    models.find((m) => m.feature_importance && m.feature_importance.length > 0) || null;
+    modelsWithImportance.find((m) => m.id === selectedImportanceModelId) ||
+    modelsWithImportance[0] ||
+    null;
+
+  const displayedImportance = activeImportanceModel?.feature_importance
+    ? activeImportanceModel.feature_importance.slice(0, 10)
+    : [];
 
   const placeholderImportance = (modelMetrics?.planned_feature_slots || []).map((feature) => ({
     feature,
@@ -142,7 +154,7 @@ export const ModelInsightsPage: React.FC<ModelInsightsPageProps> = ({
                 Regression Error & Fit Comparison
               </h2>
               <p className="text-xs text-slate-500">
-                MAE, RMSE, and R² benchmark comparison
+                MAE &amp; RMSE (left axis, grade pts · lower is better) vs. R² (right axis, 0–1 · higher is better)
               </p>
             </div>
             <StatusIndicator
@@ -155,7 +167,7 @@ export const ModelInsightsPage: React.FC<ModelInsightsPageProps> = ({
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={comparisonData}
-                margin={{ top: 10, right: 16, left: -12, bottom: 8 }}
+                margin={{ top: 10, right: 12, left: -8, bottom: 8 }}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis
@@ -165,16 +177,47 @@ export const ModelInsightsPage: React.FC<ModelInsightsPageProps> = ({
                   tickLine={false}
                 />
                 <YAxis
-                  domain={mlReady ? ['auto', 'auto'] : [0, 4]}
+                  yAxisId="error"
+                  orientation="left"
+                  domain={mlReady ? [0, 'auto'] : [0, 4]}
                   tick={{ fill: '#475569', fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
+                  label={{
+                    value: 'Error (pts)',
+                    angle: -90,
+                    position: 'insideLeft',
+                    offset: 16,
+                    style: { fill: '#64748b', fontSize: 10 },
+                  }}
                 />
-                {mlReady && <Tooltip />}
+                <YAxis
+                  yAxisId="r2"
+                  orientation="right"
+                  domain={[0, 1]}
+                  tick={{ fill: '#0f766e', fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                  label={{
+                    value: 'R² Score',
+                    angle: 90,
+                    position: 'insideRight',
+                    offset: 10,
+                    style: { fill: '#0f766e', fontSize: 10 },
+                  }}
+                />
+                {mlReady && (
+                  <Tooltip
+                    formatter={(value, name) => [
+                      typeof value === 'number' ? value.toFixed(4) : String(value ?? ''),
+                      String(name) === 'R2' ? 'R² (0–1)' : `${String(name)} (pts)`,
+                    ]}
+                  />
+                )}
                 {mlReady && <Legend />}
-                <Bar dataKey="MAE" fill="#1e3a8a" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="RMSE" fill="#6d28d9" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="R2" fill="#0f766e" radius={[4, 4, 0, 0]} />
+                <Bar yAxisId="error" dataKey="MAE" name="MAE" fill="#1e3a8a" radius={[4, 4, 0, 0]} />
+                <Bar yAxisId="error" dataKey="RMSE" name="RMSE" fill="#6d28d9" radius={[4, 4, 0, 0]} />
+                <Bar yAxisId="r2" dataKey="R2" name="R²" fill="#0f766e" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
 
@@ -194,19 +237,45 @@ export const ModelInsightsPage: React.FC<ModelInsightsPageProps> = ({
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-base font-semibold text-slate-900">
                 Feature Importance Ranking
               </h2>
               <p className="text-xs text-slate-500">
-                Top predictive UCI features influencing final grade G3
+                Top 10 predictive UCI features influencing final grade G3
               </p>
             </div>
-            <StatusIndicator
-              variant={activeImportanceModel ? 'ready' : 'pending'}
-              label={activeImportanceModel ? activeImportanceModel.name : 'Pending training'}
-            />
+
+            {modelsWithImportance.length > 0 ? (
+              <div
+                className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 self-start sm:self-auto"
+                role="tablist"
+                aria-label="Select model for feature importance"
+              >
+                {modelsWithImportance.map((model) => {
+                  const isActive = activeImportanceModel?.id === model.id;
+                  return (
+                    <button
+                      key={model.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setSelectedImportanceModelId(model.id)}
+                      className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+                        isActive
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {model.id === 'random_forest' ? 'Random Forest' : 'Linear Regression'}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <StatusIndicator variant="pending" label="Pending training" />
+            )}
           </div>
 
           <div className="relative mt-5 h-72 w-full">
@@ -214,7 +283,9 @@ export const ModelInsightsPage: React.FC<ModelInsightsPageProps> = ({
               <BarChart
                 layout="vertical"
                 data={
-                  activeImportanceModel?.feature_importance || placeholderImportance
+                  displayedImportance.length > 0
+                    ? displayedImportance
+                    : placeholderImportance
                 }
                 margin={{ top: 4, right: 16, left: 24, bottom: 4 }}
               >

@@ -7,6 +7,7 @@ data into the ML inference layer.
 
 from __future__ import annotations
 
+import math
 from typing import Any, Dict, List, Optional, Tuple
 
 
@@ -54,13 +55,25 @@ def validate_prediction_payload(payload: Any) -> Tuple[Optional[Dict[str, Any]],
 
     for field, (min_val, max_val, msg) in NUMERIC_BOUNDS.items():
         raw = payload.get(field)
-        if raw is None or raw == "":
+        if raw is None or (isinstance(raw, str) and raw.strip() == ""):
             errors[field] = f"{field} is required."
             continue
+        if isinstance(raw, bool):
+            errors[field] = f"{field} must be a valid {'number' if field in ('G1', 'G2') else 'integer'}."
+            continue
         try:
-            num = float(raw) if field in ("G1", "G2") else int(raw)
+            if field in ("G1", "G2"):
+                num = float(raw)
+                if not math.isfinite(num):
+                    errors[field] = f"{field} must be a finite number."
+                    continue
+            else:
+                if isinstance(raw, float):
+                    errors[field] = f"{field} must be a valid integer."
+                    continue
+                num = int(raw)
         except (TypeError, ValueError):
-            errors[field] = f"{field} must be a valid number."
+            errors[field] = f"{field} must be a valid {'number' if field in ('G1', 'G2') else 'integer'}."
             continue
         if num < min_val or num > max_val:
             errors[field] = msg
@@ -74,7 +87,8 @@ def validate_prediction_payload(payload: Any) -> Tuple[Optional[Dict[str, Any]],
         else:
             validated[field] = raw
 
-    model_choice = str(payload.get("model_choice", "random_forest"))
+    raw_model = payload.get("model_choice", "random_forest")
+    model_choice = raw_model if isinstance(raw_model, str) else ""
     if model_choice not in ALLOWED_MODELS:
         errors["model_choice"] = "model_choice must be 'linear_regression' or 'random_forest'."
 

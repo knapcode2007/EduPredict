@@ -1,0 +1,268 @@
+{
+  "trained_at": "2026-12-21T04:42:35.284894+00:00",
+  "evaluation_split": "80/20 Train-Test Split (random_state=42) with 5-Fold Cross-Validation on Training Set",
+  "dataset": {
+    "file": "student-mat.csv",
+    "subject": "Mathematics",
+    "total_rows": 395,
+    "train_rows": 316,
+    "test_rows": 79,
+    "feature_count": 21,
+    "numeric_features": [
+      "age",
+      "Medu",
+      "Fedu",
+      "traveltime",
+      "studytime",
+      "failures",
+      "freetime",
+      "goout",
+      "Dalc",
+      "Walc",
+      "health",
+      "absences",
+      "G1",
+      "G2"
+    ],
+    "binary_features": [
+      "schoolsup",
+      "famsup",
+      "paid",
+      "activities",
+      "higher",
+      "internet",
+      "romantic"
+    ],
+    "target_variable": "G3",
+    "selection_note": "Trained on student-mat.csv only to avoid data leakage from the 382 overlapping students between Math and Portuguese CSVs."
+  },
+  "models": {
+    "linear_regression": {
+      "artifact_filename": "linear_regression_g3.joblib",
+      "metrics": {
+        "mae": 1.5016,
+        "rmse": 2.2655,
+        "r2": 0.7497
+      },
+      "cv_metrics": {
+        "mae": 1.304,
+        "rmse": 1.8822,
+        "r2": 0.8248,
+        "mae_std": 0.2764,
+        "rmse_std": 0.448,
+        "r2_std": 0.0365
+      },
+      "feature_importance": [
+        {
+          "feature": "G2",
+          "importance": 0.4193
+        },
+        {
+          "feature": "schoolsup",
+          "importance": 0.0836
+        },
+        {
+          "feature": "G1",
+          "importance": 0.0793
+        },
+        {
+          "feature": "activities",
+          "importance": 0.0684
+        },
+        {
+          "feature": "romantic",
+          "importance": 0.0571
+        },
+        {
+          "feature": "absences",
+          "importance": 0.0466
+        },
+        {
+          "feature": "failures",
+          "importance": 0.0349
+        },
+        {
+          "feature": "Fedu",
+          "importance": 0.0252
+        },
+        {
+          "feature": "goout",
+          "importance": 0.0236
+        },
+        {
+          "feature": "famsup",
+          "importance": 0.019
+        },
+        {
+          "feature": "higher",
+          "importance": 0.0185
+        },
+        {
+          "feature": "Dalc",
+          "importance": 0.0182
+        },
+        {
+          "feature": "age",
+          "importance": 0.0175
+        },
+        {
+          "feature": "internet",
+          "importance": 0.0175
+        },
+        {
+          "feature": "Medu",
+          "importance": 0.0153
+        },
+        {
+          "feature": "health",
+          "importance": 0.0153
+        },
+        {
+          "feature": "traveltime",
+          "importance": 0.0131
+        },
+        {
+          "feature": "Walc",
+          "importance": 0.0107
+        },
+        {
+          "feature": "freetime",
+          "importance": 0.0101
+        },
+        {
+          "feature": "studytime",
+          "importance": 0.0037
+        },
+        {
+          "feature": "paid",
+          "importance": 0.0033
+        }
+      ],
+      "coefficients": {
+        "age": -0.1493,
+        "Medu": 0.1304,
+        "Fedu": -0.2153,
+        "traveltime": 0.1116,
+        "studytime": -0.0313,
+        "failures": -0.2978,
+        "freetime": 0.0864,
+        "goout": 0.2011,
+        "Dalc": -0.1548,
+        "Walc": 0.0911,
+        "health": 0.1303,
+        "absences": 0.3976,
+        "G1": 0.6759,
+        "G2": 3.5758,
+        "schoolsup": 0.7128,
+        "famsup": 0.1623,
+        "paid": 0.0281,
+        "activities": -0.5831,
+        "higher": 0.1575,
+        "internet": -0.1489,
+        "romantic": -0.487
+      }
+    },
+    "random_forest": {
+      "artifact_filename": "random_forest_g3.joblib",
+      "metrics": {
+        "mae": 1.0761,
+        "rmse": 1.8425,
+        "r2": 0.8344
+      },
+      "cv_metrics": {
+        "mae": 0.9871,
+        "rmse": 1.596,
+        "r2": 0.8741,
+        "mae_std": 0.2084,
+        "rmse_std": 0.4918,
+        "r2_std": 0.0421
+      },
+      "feature_importance": [
+        {
+          "feature": "G2",
+          "importance": 0.7891
+        },
+        {
+          "feature": "absences",
+          "importance": 0.1153
+        },
+        {
+          "feature": "age",
+          "importance": 0.0191
+        },
+        {
+          "feature": "health",
+          "importance": 0.01
+        },
+        {
+          "feature": "romantic",
+          "importance": 0.0093
+        },
+        {
+          "feature": "G1",
+          "importance": 0.0083
+        },
+        {
+          "feature": "Fedu",
+          "importance": 0.0074
+        },
+        {
+          "feature": "activities",
+          "importance": 0.0068
+        },
+        {
+          "feature": "goout",
+          "importance": 0.0059
+        },
+        {
+          "feature": "schoolsup",
+          "importance": 0.0048
+        },
+        {
+          "feature": "Walc",
+          "importance": 0.0037
+        },
+        {
+          "feature": "studytime",
+          "importance": 0.0035
+        },
+        {
+          "feature": "freetime",
+          "importance": 0.0033
+        },
+        {
+          "feature": "Medu",
+          "importance": 0.0029
+        },
+        {
+          "feature": "traveltime",
+          "importance": 0.0026
+        },
+        {
+          "feature": "failures",
+          "importance": 0.0023
+        },
+        {
+          "feature": "Dalc",
+          "importance": 0.0021
+        },
+        {
+          "feature": "internet",
+          "importance": 0.0013
+        },
+        {
+          "feature": "paid",
+          "importance": 0.001
+        },
+        {
+          "feature": "famsup",
+          "importance": 0.0008
+        },
+        {
+          "feature": "higher",
+          "importance": 0.0005
+        }
+      ]
+    }
+  }
+}

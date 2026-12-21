@@ -91,16 +91,46 @@ const PRESET_AT_RISK: StudentPredictionInput = {
   Walc: 4,
 };
 
-function validateClient(form: StudentPredictionInput): Record<string, string> {
+type NumericField =
+  | 'age'
+  | 'Medu'
+  | 'Fedu'
+  | 'traveltime'
+  | 'studytime'
+  | 'failures'
+  | 'absences'
+  | 'G1'
+  | 'G2'
+  | 'freetime'
+  | 'goout'
+  | 'Dalc'
+  | 'Walc'
+  | 'health';
+
+type PredictionFormState = Omit<StudentPredictionInput, NumericField> & {
+  [K in NumericField]: number | '';
+};
+
+function validateClient(form: PredictionFormState): Record<string, string> {
   const errors: Record<string, string> = {};
-  const checkInt = (field: keyof StudentPredictionInput, min: number, max: number, label: string) => {
-    const val = Number(form[field]);
+  const checkInt = (field: NumericField, min: number, max: number, label: string) => {
+    const raw = form[field];
+    if (raw === '') {
+      errors[field] = `${label} is required.`;
+      return;
+    }
+    const val = Number(raw);
     if (!Number.isInteger(val) || val < min || val > max) {
       errors[field] = `${label} must be an integer between ${min} and ${max}.`;
     }
   };
   const checkGrade = (field: 'G1' | 'G2', label: string) => {
-    const val = Number(form[field]);
+    const raw = form[field];
+    if (raw === '') {
+      errors[field] = `${label} is required.`;
+      return;
+    }
+    const val = Number(raw);
     if (Number.isNaN(val) || val < 0 || val > 20) {
       errors[field] = `${label} must be between 0 and 20.`;
     }
@@ -128,15 +158,19 @@ export const PredictionPage: React.FC<PredictionPageProps> = ({
   modelStatus,
   onPredictionCompleted,
 }) => {
-  const [form, setForm] = useState<StudentPredictionInput>(DEFAULT_FORM);
+  const [form, setForm] = useState<PredictionFormState>(DEFAULT_FORM);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [networkError, setNetworkError] = useState<string | null>(null);
   const [apiResult, setApiResult] = useState<PredictApiResponse | null>(null);
 
-  const updateNumeric = (field: keyof StudentPredictionInput, value: string) => {
-    const parsed = value === '' ? 0 : Number(value);
-    setForm((prev) => ({ ...prev, [field]: Number.isNaN(parsed) ? 0 : parsed }));
+  const updateNumeric = (field: NumericField, value: string) => {
+    if (value === '') {
+      setForm((prev) => ({ ...prev, [field]: '' }));
+    } else {
+      const parsed = Number(value);
+      setForm((prev) => ({ ...prev, [field]: Number.isNaN(parsed) ? '' : parsed }));
+    }
     if (fieldErrors[field]) {
       setFieldErrors((prev) => {
         const copy = { ...prev };
@@ -167,7 +201,7 @@ export const PredictionPage: React.FC<PredictionPageProps> = ({
     setSubmitting(true);
 
     try {
-      const { body } = await apiService.submitPrediction(form);
+      const { body } = await apiService.submitPrediction(form as StudentPredictionInput);
       setApiResult(body);
 
       if (body.status === 'validation_error') {
@@ -446,6 +480,9 @@ export const PredictionPage: React.FC<PredictionPageProps> = ({
                   <option value={3}>3 — Secondary</option>
                   <option value={4}>4 — Higher Ed</option>
                 </select>
+                {fieldErrors.Medu && (
+                  <p className="mt-1 text-xs text-rose-600">{fieldErrors.Medu}</p>
+                )}
               </div>
 
               <div>
@@ -464,6 +501,9 @@ export const PredictionPage: React.FC<PredictionPageProps> = ({
                   <option value={3}>3 — Secondary</option>
                   <option value={4}>4 — Higher Ed</option>
                 </select>
+                {fieldErrors.Fedu && (
+                  <p className="mt-1 text-xs text-rose-600">{fieldErrors.Fedu}</p>
+                )}
               </div>
 
               <div>
@@ -481,6 +521,9 @@ export const PredictionPage: React.FC<PredictionPageProps> = ({
                   <option value={3}>3 — 30 min to 1 hr</option>
                   <option value={4}>4 — &gt; 1 hr</option>
                 </select>
+                {fieldErrors.traveltime && (
+                  <p className="mt-1 text-xs text-rose-600">{fieldErrors.traveltime}</p>
+                )}
               </div>
 
               <div>
@@ -496,6 +539,9 @@ export const PredictionPage: React.FC<PredictionPageProps> = ({
                   onChange={(e) => updateNumeric('health', e.target.value)}
                   className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums text-slate-900 focus:border-blue-950 focus:outline-none"
                 />
+                {fieldErrors.health && (
+                  <p className="mt-1 text-xs text-rose-600">{fieldErrors.health}</p>
+                )}
               </div>
 
               <div>
@@ -511,6 +557,9 @@ export const PredictionPage: React.FC<PredictionPageProps> = ({
                   onChange={(e) => updateNumeric('freetime', e.target.value)}
                   className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums text-slate-900 focus:border-blue-950 focus:outline-none"
                 />
+                {fieldErrors.freetime && (
+                  <p className="mt-1 text-xs text-rose-600">{fieldErrors.freetime}</p>
+                )}
               </div>
 
               <div>
@@ -526,6 +575,9 @@ export const PredictionPage: React.FC<PredictionPageProps> = ({
                   onChange={(e) => updateNumeric('goout', e.target.value)}
                   className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums text-slate-900 focus:border-blue-950 focus:outline-none"
                 />
+                {fieldErrors.goout && (
+                  <p className="mt-1 text-xs text-rose-600">{fieldErrors.goout}</p>
+                )}
               </div>
 
               <div>
@@ -541,6 +593,9 @@ export const PredictionPage: React.FC<PredictionPageProps> = ({
                   onChange={(e) => updateNumeric('Dalc', e.target.value)}
                   className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums text-slate-900 focus:border-blue-950 focus:outline-none"
                 />
+                {fieldErrors.Dalc && (
+                  <p className="mt-1 text-xs text-rose-600">{fieldErrors.Dalc}</p>
+                )}
               </div>
 
               <div>
@@ -556,6 +611,9 @@ export const PredictionPage: React.FC<PredictionPageProps> = ({
                   onChange={(e) => updateNumeric('Walc', e.target.value)}
                   className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums text-slate-900 focus:border-blue-950 focus:outline-none"
                 />
+                {fieldErrors.Walc && (
+                  <p className="mt-1 text-xs text-rose-600">{fieldErrors.Walc}</p>
+                )}
               </div>
             </div>
           </div>
