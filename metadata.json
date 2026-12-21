@@ -1,0 +1,6 @@
+{
+  "name": "EduPredict ML",
+  "description": "Student Performance Prediction System — Educational analytics dashboard and ML integration architecture using the UCI Student Performance dataset.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
