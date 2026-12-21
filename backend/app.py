@@ -33,7 +33,11 @@ def create_app() -> Flask:
         "CORS_ORIGINS",
         "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173",
     )
-    allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
+    allowed_origins = [
+        origin.strip().rstrip("/")
+        for origin in raw_origins.split(",")
+        if origin.strip()
+    ]
     CORS(app, resources={r"/api/*": {"origins": allowed_origins}})
 
     app.register_blueprint(health_bp, url_prefix="/api")

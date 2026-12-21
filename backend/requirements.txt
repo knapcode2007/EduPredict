@@ -6,3 +6,4 @@ numpy>=1.26.0
 # Pinned to 1.9.1 because scikit-learn 1.10.0 triggered a Windows Smart App Control DLL block locally.
 scikit-learn==1.9.1
 joblib>=1.4.0
+gunicorn>=22.0.0
